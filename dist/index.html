@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wizard's Chess — Enchanted 3D Chamber</title>
+  <script type="module" crossorigin src="./assets/index-DRwjRIpO.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DFAiXvdw.css">
+</head>
+<body>
+  <!-- Pure-Black Motion-Graphics Loading Intro -->
+  <section id="loading-screen" aria-label="Loading Wizard's Chess">
+    <div class="mg-corner tl">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path class="mg-bracket" d="M2 46 L2 2 L46 2"/></svg>
+      <span class="mg-piece">♜</span>
+    </div>
+    <div class="mg-corner tr">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path class="mg-bracket" d="M18 2 L62 2 L62 46"/></svg>
+      <span class="mg-piece">♞</span>
+    </div>
+    <div class="mg-corner bl">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path class="mg-bracket" d="M2 18 L2 62 L46 62"/></svg>
+      <span class="mg-piece">♝</span>
+    </div>
+    <div class="mg-corner br">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path class="mg-bracket" d="M18 62 L62 62 L62 18"/></svg>
+      <span class="mg-piece">♛</span>
+    </div>
+
+    <div class="mg-stage">
+      <div class="mg-emblem">
+        <svg viewBox="0 0 120 120" class="mg-crown-svg" aria-hidden="true">
+          <circle class="mg-ring outer" cx="60" cy="60" r="54" />
+          <circle class="mg-ring inner" cx="60" cy="60" r="44" />
+          <path class="mg-crown" d="M30 82 L24 48 L43 60 L60 36 L77 60 L96 48 L90 82 Z" />
+          <path class="mg-crown-base" d="M30 88 L90 88" />
+          <path class="mg-crown-cross" d="M60 22 L60 34 M54 28 L66 28" />
+        </svg>
+      </div>
+
+      <div class="mg-mask">
+        <h1 class="mg-title">Wizard's Chess</h1>
+      </div>
+
+      <div class="mg-rule"></div>
+
+      <div class="mg-credits">
+        <div class="mg-mask">
+          <div class="mg-credit-line author">
+            <span class="mg-kicker">CRAFTED BY</span>
+            <span class="mg-author-name">Hassaan Tariq</span>
+          </div>
+        </div>
+        <div class="mg-mask">
+          <div class="mg-credit-line tech">
+            <span class="mg-kicker">MADE WITH</span>
+            <span class="mg-tech-pill">Antigravity</span>
+            <span class="mg-times">×</span>
+            <span class="mg-tech-pill neon">Gemini 4 Neon</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mg-loader-footer">
+      <div class="mg-loader-meta">
+        <span id="loading-status" class="mg-status">Awakening the Chamber...</span>
+        <span id="loading-pct" class="mg-pct">0%</span>
+      </div>
+      <div class="mg-track">
+        <div id="loading-bar-fill" class="mg-fill"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="canvas-container"></div>
+  <div id="impact-flash"></div>
+
+  <!-- Minimalist Top HUD Bar -->
+  <header id="top-hud" class="hud-bar hidden">
+    <div class="hud-left">
+      <div id="turn-pill" class="hud-pill turn-pill">
+        <span id="turn-dot" class="turn-dot white"></span>
+        <span id="turn-label">White's Turn</span>
+      </div>
+      <div id="status-badge" class="hud-pill status-badge hidden"></div>
+    </div>
+
+    <div class="hud-right">
+      <div class="hud-pill cam-group" role="group" aria-label="Camera Presets">
+        <button class="icon-btn cam-btn active" data-cam="1" title="Player View (1)">1</button>
+        <button class="icon-btn cam-btn" data-cam="2" title="Top-Down Tactical (2)">2</button>
+        <button class="icon-btn cam-btn" data-cam="3" title="Cinematic Angle (3)">3</button>
+      </div>
+
+      <button id="btn-badges" class="hud-btn" title="Toggle Overhead Piece Badges (B)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 15h6l-1-6-2-2-2 2-1 6z"/></svg>
+        <span>Badges</span>
+      </button>
+
+      <button id="btn-quality" class="hud-btn" title="Toggle Graphics Quality">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+        <span id="quality-label">High</span>
+      </button>
+
+      <button id="btn-undo" class="hud-btn" title="Undo Move">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+        <span>Undo</span>
+      </button>
+
+      <button id="btn-history" class="hud-btn" title="Toggle Move History (H)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span>Moves</span>
+      </button>
+
+      <button id="btn-mute" class="hud-btn icon-only" title="Toggle Audio (M)" aria-label="Toggle Audio">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+
+      <button id="btn-menu" class="hud-btn" title="Main Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V7l8-4z"/></svg>
+        <span>Chamber</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Subtle Hover Piece Readout -->
+  <div id="hover-readout" class="hover-readout hidden"></div>
+
+  <!-- Graveyard Counters -->
+  <aside id="graveyard-white" class="graveyard-panel left hidden" aria-label="Captured Black Pieces">
+    <div class="graveyard-title">White Vanquished <span id="adv-white" class="adv-badge"></span></div>
+    <div id="graveyard-white-icons" class="graveyard-icons"></div>
+  </aside>
+
+  <aside id="graveyard-black" class="graveyard-panel right hidden" aria-label="Captured White Pieces">
+    <div class="graveyard-title">Black Vanquished <span id="adv-black" class="adv-badge"></span></div>
+    <div id="graveyard-black-icons" class="graveyard-icons"></div>
+  </aside>
+
+  <!-- Collapsible Move History Drawer -->
+  <aside id="history-drawer" class="history-drawer hidden" aria-label="Move History">
+    <div class="drawer-header">
+      <h3>Chronicle of Moves</h3>
+      <button id="btn-close-history" class="close-btn" aria-label="Close Move History">&times;</button>
+    </div>
+    <div id="history-list" class="history-list"></div>
+  </aside>
+
+  <!-- Modern Asymmetric Chamber Overlay -->
+  <section id="main-menu" class="chamber-overlay">
+    <div class="chamber-panel">
+      <div class="eyebrow">
+        <span class="eyebrow-bar"></span>
+        <span>ENCHANTED 3D EDITION</span>
+      </div>
+
+      <h1 class="chamber-title">Wizard's Chess</h1>
+      <p class="chamber-sub">Command living stone sculptures across the obsidian vault.</p>
+
+      <div class="panel-group">
+        <span class="panel-label">Match Mode</span>
+        <div class="tab-group" id="mode-selector">
+          <div class="tab-slider"></div>
+          <button class="tab-btn active" data-mode="ai">Player vs. AI</button>
+          <button class="tab-btn" data-mode="local">Local 2-Player</button>
+        </div>
+      </div>
+
+      <div id="ai-options">
+        <div class="panel-group">
+          <span class="panel-label">Wizardry Tier</span>
+          <div class="tier-grid" id="difficulty-selector">
+            <button class="tier-card" data-diff="first_year">
+              <strong>First Year</strong>
+              <span>Casual</span>
+            </button>
+            <button class="tier-card active" data-diff="auror">
+              <strong>Auror</strong>
+              <span>Tactical</span>
+            </button>
+            <button class="tier-card" data-diff="grandmaster">
+              <strong>Grandmaster</strong>
+              <span>Ruthless</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-group">
+          <span class="panel-label">Allegiance</span>
+          <div class="allegiance-grid" id="side-selector">
+            <button class="allegiance-card active" data-side="w">
+              <svg class="king-svg white" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M16 4v5M13 6.5h6M10 13c0-2 2.5-3.5 6-3.5s6 1.5 6 3.5l-2 9H12l-2-9zM9 24h14l1 3H8l1-3z"/>
+              </svg>
+              <div class="allegiance-meta">
+                <strong>Alabaster</strong>
+                <span>Move First · White</span>
+              </div>
+            </button>
+            <button class="allegiance-card" data-side="b">
+              <svg class="king-svg black" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M16 4v5M13 6.5h6M10 13c0-2 2.5-3.5 6-3.5s6 1.5 6 3.5l-2 9H12l-2-9zM9 24h14l1 3H8l1-3z"/>
+              </svg>
+              <div class="allegiance-meta">
+                <strong>Obsidian</strong>
+                <span>Counter · Black</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="local-options" class="panel-group hidden">
+        <label class="switch-row">
+          <input type="checkbox" id="opt-autorotate" checked />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-text">Auto-rotate camera between turns</span>
+        </label>
+      </div>
+
+      <div class="panel-group">
+        <span class="panel-label">Visual Fidelity</span>
+        <div class="tab-group" id="quality-selector">
+          <div class="tab-slider"></div>
+          <button class="tab-btn active" data-quality="high">High Fidelity</button>
+          <button class="tab-btn" data-quality="performance">Max FPS</button>
+        </div>
+      </div>
+
+      <button id="btn-start" class="chamber-cta">
+        <span class="cta-sheen"></span>
+        <span>Enter the Chamber</span>
+        <span class="cta-arrow">→</span>
+      </button>
+
+      <div class="chamber-footer">
+        <span>Drag to orbit · Scroll to zoom · Keys 1–3 · B badges</span>
+        <span class="footer-credit">Hassaan Tariq · Antigravity × Gemini 4 Neon</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pawn Promotion Selector -->
+  <section id="promotion-modal" class="modal-backdrop hidden">
+    <div class="promo-card">
+      <h2 class="promo-title">Ascend the Pawn</h2>
+      <p class="promo-sub">Choose the stone vessel to conjure</p>
+      <div class="promo-grid">
+        <button class="promo-choice" data-piece="q">
+          <span class="promo-glyph">♛</span>
+          <span>Queen</span>
+        </button>
+        <button class="promo-choice" data-piece="r">
+          <span class="promo-glyph">♜</span>
+          <span>Rook</span>
+        </button>
+        <button class="promo-choice" data-piece="b">
+          <span class="promo-glyph">♝</span>
+          <span>Bishop</span>
+        </button>
+        <button class="promo-choice" data-piece="n">
+          <span class="promo-glyph">♞</span>
+          <span>Knight</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Over Overlay -->
+  <section id="gameover-overlay" class="modal-backdrop hidden">
+    <div class="gameover-card">
+      <div class="crest-divider">✦ ♔ ✦</div>
+      <h2 id="gameover-title">Checkmate</h2>
+      <p id="gameover-subtitle">White claims victory in the chamber.</p>
+      <div class="gameover-actions">
+        <button id="btn-play-again" class="chamber-cta">
+          <span class="cta-sheen"></span>
+          <span>Play Again</span>
+        </button>
+        <button id="btn-gameover-menu" class="secondary-cta">Chamber Menu</button>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>
