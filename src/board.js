@@ -281,12 +281,13 @@ export class ChessBoard {
 
     // Hover tile ring
     const hoverMat = new THREE.MeshBasicMaterial({
-      map: createRuneRingTexture('select'),
-      color: 0x8be4ff,
+      map: createRuneRingTexture('hover'),
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.55,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
+      opacity: 0.80,
+      blending: THREE.NormalBlending,
+      depthWrite: false,
+      fog: false
     });
     this._hoverMesh = new THREE.Mesh(planeGeo, hoverMat);
     this._hoverMesh.rotation.x = -Math.PI / 2;
@@ -298,11 +299,12 @@ export class ChessBoard {
     // Selected square sigil
     const selectMat = new THREE.MeshBasicMaterial({
       map: createRuneRingTexture('select'),
-      color: 0xffd573,
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
+      opacity: 0.96,
+      blending: THREE.NormalBlending,
+      depthWrite: false,
+      fog: false
     });
     this._selectedMesh = new THREE.Mesh(planeGeo, selectMat);
     this._selectedMesh.rotation.x = -Math.PI / 2;
@@ -318,11 +320,12 @@ export class ChessBoard {
         tileFillGeo,
         new THREE.MeshBasicMaterial({
           map: lastMoveTex,
-          color: 0xffd16b,
+          color: 0xffffff,
           transparent: true,
-          opacity: 0.88,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
+          opacity: 0.92,
+          blending: THREE.NormalBlending,
+          depthWrite: false,
+          fog: false
         })
       );
       m.rotation.x = -Math.PI / 2;
@@ -338,11 +341,12 @@ export class ChessBoard {
     for (let i = 0; i < 28; i++) {
       const mat = new THREE.MeshBasicMaterial({
         map: moveTex,
-        color: 0x72e6ff,
+        color: 0xffffff,
         transparent: true,
-        opacity: 0.85,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
+        opacity: 0.92,
+        blending: THREE.NormalBlending,
+        depthWrite: false,
+        fog: false
       });
       const ring = new THREE.Mesh(planeGeo, mat);
       ring.rotation.x = -Math.PI / 2;
@@ -359,11 +363,12 @@ export class ChessBoard {
     for (let i = 0; i < 12; i++) {
       const mat = new THREE.MeshBasicMaterial({
         map: capTex,
-        color: 0xff2b3c,
+        color: 0xffffff,
         transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
+        opacity: 0.96,
+        blending: THREE.NormalBlending,
+        depthWrite: false,
+        fog: false
       });
       const ring = new THREE.Mesh(planeGeo, mat);
       ring.rotation.x = -Math.PI / 2;
@@ -374,12 +379,13 @@ export class ChessBoard {
       this._captureRings.push(ring);
 
       const auraMat = new THREE.MeshBasicMaterial({
-        color: 0xff1e2d,
+        color: 0xe6192c,
         transparent: true,
         opacity: 0.24,
         side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
+        blending: THREE.NormalBlending,
+        depthWrite: false,
+        fog: false
       });
       const aura = new THREE.Mesh(auraGeo, auraMat);
       aura.position.y = 0.28;
@@ -392,11 +398,12 @@ export class ChessBoard {
     // King in Check pulsing red ring + dedicated PointLight
     const checkMat = new THREE.MeshBasicMaterial({
       map: createRuneRingTexture('check'),
-      color: 0xff192c,
+      color: 0xffffff,
       transparent: true,
       opacity: 1.0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
+      blending: THREE.NormalBlending,
+      depthWrite: false,
+      fog: false
     });
     this._checkMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(SQUARE_SIZE * 1.06, SQUARE_SIZE * 1.06),
@@ -515,7 +522,7 @@ export class ChessBoard {
       const r = this._moveRings[i];
       if (!r.visible) continue;
       r.rotation.z = elapsed * 0.55 + i * 0.4;
-      const pulse = 0.72 + Math.sin(elapsed * 3.5 + i * 0.5) * 0.22;
+      const pulse = 0.82 + Math.sin(elapsed * 3.5 + i * 0.5) * 0.16;
       r.material.opacity = pulse;
     }
 
@@ -526,10 +533,10 @@ export class ChessBoard {
       const pulse = 0.5 + 0.5 * Math.sin(elapsed * 7.5);
       const scale = 0.96 + pulse * 0.1;
       r.scale.set(scale, scale, 1);
-      r.material.opacity = 0.72 + pulse * 0.28;
+      r.material.opacity = 0.78 + pulse * 0.22;
 
       const aura = this._captureAuras[i];
-      aura.material.opacity = 0.14 + pulse * 0.22;
+      aura.material.opacity = 0.16 + pulse * 0.22;
       aura.scale.set(1, 0.85 + pulse * 0.3, 1);
     }
 
@@ -538,7 +545,7 @@ export class ChessBoard {
       this._checkMesh.rotation.z = elapsed * 1.8;
       const scale = 0.98 + violentPulse * 0.14;
       this._checkMesh.scale.set(scale, scale, 1);
-      this._checkMesh.material.opacity = 0.65 + violentPulse * 0.35;
+      this._checkMesh.material.opacity = 0.74 + violentPulse * 0.26;
       this._checkLight.intensity = 4.5 + violentPulse * 9.0;
     }
   }

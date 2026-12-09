@@ -582,7 +582,7 @@ export function createRunicBorderTexture(labels) {
 
 /**
  * Glowing circular arcane sigil ring for tile overlays.
- * @param {'move'|'capture'|'select'|'check'} style
+ * @param {'move'|'hover'|'capture'|'select'|'check'} style
  */
 export function createRuneRingTexture(style = 'move') {
   const key = `rune_ring_${style}`;
@@ -595,14 +595,25 @@ export function createRuneRingTexture(style = 'move') {
   const cy = size / 2;
 
   const palettes = {
-    move: { primary: '#6be3ff', secondary: '#f2c977', glow: 'rgba(107, 227, 255, 0.42)' },
-    capture: { primary: '#ff3040', secondary: '#ff9640', glow: 'rgba(255, 35, 50, 0.55)' },
-    select: { primary: '#ffd26a', secondary: '#6be3ff', glow: 'rgba(255, 200, 90, 0.52)' },
-    check: { primary: '#ff1e30', secondary: '#ff6644', glow: 'rgba(255, 20, 40, 0.65)' }
+    move: { primary: '#38e8ff', secondary: '#ffd87a', glow: 'rgba(20, 175, 225, 0.34)', backing: 'rgba(8, 20, 34, 0.56)' },
+    hover: { primary: '#56e4ff', secondary: '#ffe394', glow: 'rgba(40, 185, 235, 0.30)', backing: 'rgba(8, 20, 34, 0.48)' },
+    capture: { primary: '#ff2b3d', secondary: '#ff9638', glow: 'rgba(220, 20, 42, 0.42)', backing: 'rgba(34, 4, 10, 0.62)' },
+    select: { primary: '#ffcc4d', secondary: '#5ee8ff', glow: 'rgba(235, 168, 42, 0.38)', backing: 'rgba(24, 15, 4, 0.58)' },
+    check: { primary: '#ff1c30', secondary: '#ff7040', glow: 'rgba(235, 16, 36, 0.48)', backing: 'rgba(38, 4, 10, 0.68)' }
   };
   const pal = palettes[style] || palettes.move;
 
-  // Radial outer aura
+  // Soft dark radial ring cushion so bright sigils read crisply on light alabaster squares
+  const backingGrad = ctx.createRadialGradient(cx, cy, size * 0.16, cx, cy, size * 0.47);
+  backingGrad.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
+  backingGrad.addColorStop(0.38, 'rgba(0, 0, 0, 0)');
+  backingGrad.addColorStop(0.56, pal.backing);
+  backingGrad.addColorStop(0.80, pal.backing);
+  backingGrad.addColorStop(0.94, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = backingGrad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Colored radial aura
   const grad = ctx.createRadialGradient(cx, cy, size * 0.14, cx, cy, size * 0.48);
   grad.addColorStop(0, 'rgba(0,0,0,0)');
   grad.addColorStop(0.62, pal.glow);
@@ -610,74 +621,83 @@ export function createRuneRingTexture(style = 'move') {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.shadowColor = pal.primary;
-  ctx.shadowBlur = 14;
+  const drawSigil = (isBacking) => {
+    const pad = isBacking ? 3.5 : 0;
+    const strokePrimary = isBacking ? 'rgba(6, 10, 18, 0.68)' : pal.primary;
+    const strokeSecondary = isBacking ? 'rgba(6, 10, 18, 0.68)' : pal.secondary;
 
-  // Outer double circle
-  ctx.strokeStyle = pal.primary;
-  ctx.lineWidth = style === 'check' || style === 'capture' ? 7 : 5;
-  ctx.beginPath();
-  ctx.arc(0, 0, size * 0.41, 0, Math.PI * 2);
-  ctx.stroke();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.shadowColor = isBacking ? 'transparent' : pal.primary;
+    ctx.shadowBlur = isBacking ? 0 : 12;
 
-  ctx.strokeStyle = pal.secondary;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(0, 0, size * 0.365, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Inner circle
-  ctx.strokeStyle = pal.primary;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(0, 0, size * 0.255, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Inscribed geometric star / octagon
-  const points = style === 'capture' || style === 'check' ? 8 : 6;
-  ctx.strokeStyle = pal.secondary;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let i = 0; i <= points; i++) {
-    const a = (i / points) * Math.PI * 2;
-    const r = size * 0.355;
-    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  ctx.stroke();
-
-  // Radial tick marks & rune notches
-  const ticks = 16;
-  for (let i = 0; i < ticks; i++) {
-    const a = (i / ticks) * Math.PI * 2;
-    const r0 = size * 0.365;
-    const r1 = size * 0.41;
-    ctx.strokeStyle = i % 2 === 0 ? pal.primary : pal.secondary;
-    ctx.lineWidth = i % 2 === 0 ? 3.5 : 2;
+    // Outer double circle
+    ctx.strokeStyle = strokePrimary;
+    ctx.lineWidth = (style === 'check' || style === 'capture' ? 8 : 6.5) + pad;
     ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
-    ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+    ctx.arc(0, 0, size * 0.41, 0, Math.PI * 2);
     ctx.stroke();
 
-    if (i % 2 === 0) {
-      ctx.save();
-      ctx.rotate(a);
-      ctx.translate(0, -size * 0.31);
-      ctx.strokeStyle = pal.primary;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(0, -10);
-      ctx.lineTo(0, 10);
-      ctx.moveTo(-6, -4);
-      ctx.lineTo(6, 4);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
+    ctx.strokeStyle = strokeSecondary;
+    ctx.lineWidth = 3 + pad;
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.365, 0, Math.PI * 2);
+    ctx.stroke();
 
-  ctx.restore();
+    // Inner circle
+    ctx.strokeStyle = strokePrimary;
+    ctx.lineWidth = 4 + pad;
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.255, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inscribed geometric star / octagon
+    const points = style === 'capture' || style === 'check' ? 8 : 6;
+    ctx.strokeStyle = strokeSecondary;
+    ctx.lineWidth = 3 + pad;
+    ctx.beginPath();
+    for (let i = 0; i <= points; i++) {
+      const a = (i / points) * Math.PI * 2;
+      const r = size * 0.355;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.stroke();
+
+    // Radial tick marks & rune notches
+    const ticks = 16;
+    for (let i = 0; i < ticks; i++) {
+      const a = (i / ticks) * Math.PI * 2;
+      const r0 = size * 0.365;
+      const r1 = size * 0.41;
+      ctx.strokeStyle = i % 2 === 0 ? strokePrimary : strokeSecondary;
+      ctx.lineWidth = (i % 2 === 0 ? 4 : 2.5) + pad;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.stroke();
+
+      if (i % 2 === 0) {
+        ctx.save();
+        ctx.rotate(a);
+        ctx.translate(0, -size * 0.31);
+        ctx.strokeStyle = strokePrimary;
+        ctx.lineWidth = 2.8 + pad;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(0, 10);
+        ctx.moveTo(-6, -4);
+        ctx.lineTo(6, 4);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  };
+
+  drawSigil(true);
+  drawSigil(false);
 
   const tex = toTexture(canvas, { srgb: true, repeat: false });
   textureCache.set(key, tex);
@@ -806,6 +826,21 @@ export function createLastMoveFrameTexture() {
   const canvas = createCanvas(size);
   const ctx = canvas.getContext('2d');
 
+  const c = 38;
+
+  // Dark contrast backing so the gold border remains sharp on bright alabaster tiles
+  ctx.strokeStyle = 'rgba(18, 12, 6, 0.58)';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(10, 10, size - 20, size - 20);
+
+  ctx.lineWidth = 16;
+  ctx.beginPath();
+  ctx.moveTo(8, c); ctx.lineTo(8, 8); ctx.lineTo(c, 8);
+  ctx.moveTo(size - c, 8); ctx.lineTo(size - 8, 8); ctx.lineTo(size - 8, c);
+  ctx.moveTo(8, size - c); ctx.lineTo(8, size - 8); ctx.lineTo(c, size - 8);
+  ctx.moveTo(size - c, size - 8); ctx.lineTo(size - 8, size - 8); ctx.lineTo(size - 8, size - c);
+  ctx.stroke();
+
   ctx.strokeStyle = 'rgba(255, 210, 110, 0.92)';
   ctx.lineWidth = 8;
   ctx.strokeRect(10, 10, size - 20, size - 20);
@@ -814,7 +849,6 @@ export function createLastMoveFrameTexture() {
   ctx.lineWidth = 3;
   ctx.strokeRect(22, 22, size - 44, size - 44);
 
-  const c = 38;
   ctx.strokeStyle = '#ffe294';
   ctx.lineWidth = 10;
   ctx.beginPath();

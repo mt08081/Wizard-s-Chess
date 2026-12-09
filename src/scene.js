@@ -98,7 +98,9 @@ export class SceneManager {
     // Controls
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.06;
+    this.controls.dampingFactor = 0.28;
+    this.controls.rotateSpeed = 1.25;
+    this.controls.zoomSpeed = 1.15;
     this.controls.minDistance = 6.5;
     this.controls.maxDistance = 29;
     this.controls.minPolarAngle = 0.1;
@@ -126,7 +128,15 @@ export class SceneManager {
     this.brazierLights = [];
     this.fireSystems = [];
     this.dustSystem = null;
+    this.oculusLight = null;
     this.lightShaftsGroup = null;
+    this.lightShafts = [];
+    this._shaftBaseDir = new THREE.Vector3(15, -25, -9).normalize();
+    this._shaftDown = new THREE.Vector3(0, -1, 0);
+    this._shaftDir = new THREE.Vector3();
+    this._shaftQuat = new THREE.Quaternion();
+    this._shaftSpinQuat = new THREE.Quaternion();
+    this._shaftYAxis = new THREE.Vector3(0, 1, 0);
 
     this._buildLighting();
     this._buildChamber();
@@ -252,12 +262,12 @@ export class SceneManager {
     skyBounce.position.set(16, 17, -11);
     this.scene.add(skyBounce);
 
-    // Soft overhead oculus skylight pool centered over the arena
-    const oculus = new THREE.SpotLight(0xfff4e0, 48, 46, Math.PI / 3.0, 0.85, 1.15);
-    oculus.position.set(-2, 22, 1);
-    oculus.target.position.set(0, 0, 0);
-    this.scene.add(oculus);
-    this.scene.add(oculus.target);
+    // Soft overhead oculus skylight pool sweeping gently over the arena
+    this.oculusLight = new THREE.SpotLight(0xfff4e0, 58, 46, Math.PI / 4.2, 0.9, 1.15);
+    this.oculusLight.position.set(-2, 22, 1);
+    this.oculusLight.target.position.set(0, 0, 0);
+    this.scene.add(this.oculusLight);
+    this.scene.add(this.oculusLight.target);
   }
 
   _buildChamber() {
@@ -616,12 +626,13 @@ export class SceneManager {
   _buildLightShafts() {
     const beamTex = createSunbeamTexture();
     this.lightShaftsGroup = new THREE.Group();
+    this.lightShafts = [];
 
-    const beamMat = new THREE.MeshBasicMaterial({
+    const baseMat = new THREE.MeshBasicMaterial({
       map: beamTex,
       color: 0xffecc9,
       transparent: true,
-      opacity: 0.055,
+      opacity: 0.06,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide
@@ -629,22 +640,36 @@ export class SceneManager {
 
     const beamGeo = new THREE.CylinderGeometry(2.2, 5.4, 28, 16, 1, true);
     const beamConfigs = [
-      { pos: [-5.5, 9.5, 2.5], scale: 1.0 },
-      { pos: [-9.0, 10.2, -3.5], scale: 0.88 },
-      { pos: [-1.5, 9.8, 5.5], scale: 0.82 }
+      { pos: [-4.6, 9.6, 2.0], scale: 1.0, baseOpacity: 0.068, phase: 0.0, speed: 0.24, driftX: 2.3, driftZ: 2.0, sway: 0.055 },
+      { pos: [-8.0, 10.2, -3.2], scale: 0.88, baseOpacity: 0.056, phase: 2.15, speed: 0.19, driftX: 2.1, driftZ: 2.5, sway: 0.05 },
+      { pos: [-1.0, 9.8, 4.6], scale: 0.84, baseOpacity: 0.062, phase: 4.3, speed: 0.28, driftX: 2.5, driftZ: 2.1, sway: 0.06 }
     ];
 
     // Tilt shafts along the clerestory sunlight direction (-15, 25, 9) -> (0, 0, 0)
-    const dir = new THREE.Vector3(15, -25, -9).normalize();
-    const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+    const quat = new THREE.Quaternion().setFromUnitVectors(this._shaftDown, this._shaftBaseDir);
 
-    for (const cfg of beamConfigs) {
-      const shaft = new THREE.Mesh(beamGeo, beamMat);
+    beamConfigs.forEach((cfg, idx) => {
+      const mat = idx === 0 ? baseMat : baseMat.clone();
+      mat.opacity = cfg.baseOpacity;
+
+      const shaft = new THREE.Mesh(beamGeo, mat);
       shaft.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
       shaft.quaternion.copy(quat);
       shaft.scale.setScalar(cfg.scale);
       this.lightShaftsGroup.add(shaft);
-    }
+
+      this.lightShafts.push({
+        mesh: shaft,
+        mat,
+        basePos: new THREE.Vector3(cfg.pos[0], cfg.pos[1], cfg.pos[2]),
+        baseOpacity: cfg.baseOpacity,
+        phase: cfg.phase,
+        speed: cfg.speed,
+        driftX: cfg.driftX,
+        driftZ: cfg.driftZ,
+        sway: cfg.sway
+      });
+    });
 
     this.scene.add(this.lightShaftsGroup);
   }
@@ -670,7 +695,7 @@ export class SceneManager {
       toTarget = new THREE.Vector3(0, 0.95, 0);
     } else {
       // Player View (default)
-      toPos = new THREE.Vector3(0, 12.2, 13.6 * sign);
+      toPos = new THREE.Vector3(0, 18, 13.6 * sign);
       toTarget = new THREE.Vector3(0, 0.35, 0);
     }
 
@@ -802,6 +827,42 @@ export class SceneManager {
         posAttr.setXYZ(i, x, y, z);
       }
       posAttr.needsUpdate = true;
+    }
+
+    // 3b. Dynamic overhead oculus skylight pool & swaying volumetric shafts
+    if (this.oculusLight) {
+      const tx = Math.sin(elapsed * 0.24) * 4.2 + Math.cos(elapsed * 0.13) * 1.4;
+      const tz = Math.cos(elapsed * 0.19) * 4.2 + Math.sin(elapsed * 0.11) * 1.2;
+      this.oculusLight.target.position.set(tx, 0, tz);
+      this.oculusLight.target.updateMatrixWorld();
+      this.oculusLight.position.set(
+        -2 + Math.sin(elapsed * 0.18) * 2.6,
+        22,
+        1 + Math.cos(elapsed * 0.15) * 2.4
+      );
+      this.oculusLight.intensity = 58 + Math.sin(elapsed * 0.42) * 12 + Math.sin(elapsed * 0.91) * 5;
+    }
+
+    if (this.moonLight) {
+      this.moonLight.intensity = 2.45 + Math.sin(elapsed * 0.33) * 0.20 + Math.cos(elapsed * 0.71) * 0.08;
+    }
+
+    if (this.lightShaftsGroup && this.lightShaftsGroup.visible) {
+      for (const s of this.lightShafts) {
+        s.mesh.position.x = s.basePos.x + Math.sin(elapsed * s.speed + s.phase) * s.driftX;
+        s.mesh.position.z = s.basePos.z + Math.cos(elapsed * s.speed * 0.82 + s.phase * 1.3) * s.driftZ;
+
+        this._shaftDir.copy(this._shaftBaseDir);
+        this._shaftDir.x += Math.sin(elapsed * s.speed * 0.9 + s.phase) * s.sway;
+        this._shaftDir.z += Math.cos(elapsed * s.speed * 0.75 + s.phase * 1.2) * s.sway;
+        this._shaftDir.normalize();
+
+        this._shaftQuat.setFromUnitVectors(this._shaftDown, this._shaftDir);
+        this._shaftSpinQuat.setFromAxisAngle(this._shaftYAxis, elapsed * 0.08 + s.phase);
+        s.mesh.quaternion.copy(this._shaftQuat).multiply(this._shaftSpinQuat);
+
+        s.mat.opacity = s.baseOpacity * (0.58 + 0.42 * (0.5 + 0.5 * Math.sin(elapsed * (s.speed * 1.65) + s.phase)));
+      }
     }
 
     // 4. Camera animation, menu idle orbit, or OrbitControls damping

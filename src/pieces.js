@@ -388,7 +388,7 @@ function buildRook(mats) {
   core.position.y = 1.24;
   torsoRig.add(core);
 
-  return { root, torsoRig, weaponRig: null, badgeY: 2.02, scale: 1.0 };
+  return { root, torsoRig, weaponRig: null, badgeY: 2.02, scale: 0.85 };
 }
 
 /**
@@ -491,7 +491,7 @@ function buildKnight(mats) {
   plumeSocket.position.set(0, 1.32, -0.04);
   torsoRig.add(plumeSocket);
 
-  return { root, torsoRig, weaponRig: null, badgeY: 1.98, scale: 1.0 };
+  return { root, torsoRig, weaponRig: null, badgeY: 1.98, scale: 0.85 };
 }
 
 /**
@@ -580,7 +580,7 @@ function buildBishop(mats) {
   staffCrystal.position.y = 1.22;
   weaponRig.add(staffCrystal);
 
-  return { root, torsoRig, weaponRig, badgeY: 2.34, scale: 1.0 };
+  return { root, torsoRig, weaponRig, badgeY: 2.34, scale: 0.85 };
 }
 
 /**
@@ -661,7 +661,7 @@ function buildQueen(mats) {
   halo.position.y = 1.02;
   weaponRig.add(halo);
 
-  return { root, torsoRig, weaponRig, badgeY: 2.34, scale: 1.0 };
+  return { root, torsoRig, weaponRig, badgeY: 2.34, scale: 0.85 };
 }
 
 /**
@@ -784,7 +784,7 @@ function buildKing(mats) {
   bladeTip.scale.set(1.0, 1.0, 0.35);
   weaponRig.add(bladeTip);
 
-  return { root, torsoRig, weaponRig, badgeY: 2.74, scale: 1.0 };
+  return { root, torsoRig, weaponRig, badgeY: 2.74, scale: 0.85 };
 }
 
 /**
@@ -852,6 +852,7 @@ export function createPieceMesh(type, color) {
   badgeMesh.position.y = badgeY;
   badgeMesh.renderOrder = 10;
   badgeMesh.visible = false;
+  badgeMesh.raycast = () => {};
   root.add(badgeMesh);
 
   const baseYaw = color === 'w' ? 0 : Math.PI;
